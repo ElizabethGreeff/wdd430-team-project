@@ -1,5 +1,16 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import NavLinks from "./NavLinks";
+
+function NavLinksFallback() {
+  return (
+    <ul className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm font-medium text-stone-600">
+      <li><Link href="/properties" className="hover:text-stone-900">Properties</Link></li>
+      <li><Link href="/expenses" className="hover:text-stone-900">Expenses</Link></li>
+      <li><Link href="/packages" className="hover:text-stone-900">Evidence Package</Link></li>
+    </ul>
+  );
+}
 
 export default function Navbar() {
   return (
@@ -13,7 +24,9 @@ export default function Navbar() {
         </Link>
 
         <nav aria-label="Main Navigation">
-          <NavLinks />
+          <Suspense fallback={<NavLinksFallback />}>
+            <NavLinks />
+          </Suspense>
         </nav>
       </div>
     </header>
