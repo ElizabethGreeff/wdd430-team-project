@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
-//Added by Mackison
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -22,7 +21,6 @@ export const metadata: Metadata = {
   description: "Document your rental's condition and track maintenance expenses.",
 };
 
-//Edited by Mackison
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -30,9 +28,7 @@ export default function RootLayout({
     <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
       <body className="min-h-screen flex flex-col">
         <Navbar />
-        <main className="flex-grow w-full max-w-6xl mx-auto px-4 sm:px-6 py-8">
-          {children}
-        </main>
+        <div className="flex-grow">{children}</div>
         <Footer />
       </body>
     </html>

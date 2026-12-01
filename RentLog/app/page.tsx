@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function HomePage() {
   return (
-    <div className="space-y-8">
+    <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 space-y-8">
       <section className="rounded-xl border border-stone-200 bg-white p-8 sm:p-12 shadow-sm">
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-stone-900">
           Document your rental&apos;s condition and track maintenance expenses.
@@ -49,6 +49,6 @@ export default function HomePage() {
           </p>
         </div>
       </section>
-    </div>
+    </main>
   );
 }
