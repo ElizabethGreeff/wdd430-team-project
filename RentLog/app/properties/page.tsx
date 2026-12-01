@@ -5,6 +5,12 @@ import { connection } from "next/server";
 import PropertyCard from "@/components/PropertyCard";
 import { getCurrentUserId } from "@/lib/current-user";
 import { getProperties } from "@/lib/properties";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+    title: "My Properties",
+    description: "View and manage your rental properties in RentLog.",
+};
 
 async function PropertyList() {
     await connection();
