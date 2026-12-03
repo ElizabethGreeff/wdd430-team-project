@@ -24,7 +24,12 @@ function toConditionReportDTO(report: LeanReport): ConditionReportDTO {
             room: observation.room,
             condition: observation.condition,
             notes: observation.notes ?? null,
-            photoUrls: observation.photoUrls ?? [],
+            // The database holds storage paths; the browser only ever gets our protected route.
+            // (The field keeps its name so the rest of the app doesn't change.)
+            photoUrls: (observation.photoUrls ?? []).map(
+                (_stored, index) =>
+                    `/api/condition-photos/${report._id.toString()}/${observation._id.toString()}/${index}`
+            ),
         })),
     };
 }
@@ -47,6 +52,32 @@ export async function getConditionReports(
         .lean<LeanReport[]>();
 
     return reports.map(toConditionReportDTO);
+}
+
+/**
+ * The stored location of one photo, but only if it belongs to a report owned by this user.
+ * Returns null for anything else (bad ids, someone else's report, missing photo), so the
+ * route can answer 404 without revealing whether the photo exists.
+ */
+export async function getPhotoLocation(
+    userId: string,
+    reportId: string,
+    observationId: string,
+    index: number
+): Promise<string | null> {
+    if (!isValidObjectId(reportId) || !isValidObjectId(observationId)) return null;
+    if (!Number.isInteger(index) || index < 0) return null;
+
+    await connectToDatabase();
+
+    // userId in the filter is the ownership check.
+    const report = await ConditionReport.findOne({ _id: reportId, userId })
+        .select("observations")
+        .lean<LeanReport | null>();
+    if (!report) return null;
+
+    const observation = report.observations.find((o) => o._id.toString() === observationId);
+    return observation?.photoUrls?.[index] ?? null;
 }
 
 /** What a new report contains (the user and property come from the caller). */

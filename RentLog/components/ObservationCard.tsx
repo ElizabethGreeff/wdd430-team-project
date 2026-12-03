@@ -27,18 +27,20 @@ export default function ObservationCard({ observation }: ObservationCardProps) {
                 <ul className="mt-auto flex flex-wrap gap-2 pt-1" aria-label={`${observation.room} photos`}>
                     {observation.photoUrls.map((url, index) => (
                         <li key={url}>
-                            {/* Opens the full-size photo in a new tab. */}
+                            {/* url is our protected route (/api/condition-photos/...), which checks who is signed in. */}
                             <a
                                 href={url}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="block rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                             >
+                                {/* unoptimized: Next's image optimizer would cache a copy that anyone could request. */}
                                 <Image
                                     src={url}
                                     alt={`${observation.room}, photo ${index + 1} of ${photoCount} (opens full size)`}
                                     width={72}
                                     height={72}
+                                    unoptimized
                                     className="h-18 w-18 rounded-md border border-stone-200 object-cover"
                                 />
                             </a>
