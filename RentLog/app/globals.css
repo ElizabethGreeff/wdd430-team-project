@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/*
+  Brand colours, darkened one step from Tailwind's defaults so all text meets WCAG AAA
+  contrast (7:1) on white and stone-50. Keeping the class names (teal-700, red-700...)
+  means no component had to change; the hover shades move down one step with them.
+*/
+@theme {
+  --color-teal-700: oklch(43.7% 0.078 188.216);
+  --color-teal-800: oklch(38.6% 0.063 188.416);
+  --color-red-700: oklch(44.4% 0.177 26.899);
+  --color-red-800: oklch(39.6% 0.141 25.723);
+}
+
 @theme inline {
   --font-sans: var(--font-inter);
   --font-heading: var(--font-fraunces);
@@ -16,4 +28,4 @@
   h4 {
     @apply font-heading text-stone-900;
   }
-}
+}

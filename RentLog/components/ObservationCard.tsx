@@ -13,7 +13,7 @@ export default function ObservationCard({ observation }: ObservationCardProps) {
     return (
         <li className="flex flex-col gap-2 rounded-lg border border-stone-200 bg-stone-50 p-4">
             <div className="flex items-start justify-between gap-3">
-                <h4 className="text-base font-semibold text-stone-900">{observation.room}</h4>
+                <h3 className="text-base font-semibold text-stone-900">{observation.room}</h3>
                 <ConditionBadge condition={observation.condition} />
             </div>
 

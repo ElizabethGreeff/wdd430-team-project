@@ -1,3 +1,4 @@
+import ConditionReportActions from "@/components/ConditionReportActions";
 import ObservationCard from "@/components/ObservationCard";
 import type { ConditionReportDTO, ConditionRating } from "@/lib/types";
 
@@ -30,13 +31,16 @@ export default function ConditionReportCard({ report }: ConditionReportCardProps
             aria-labelledby={headingId}
             className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm"
         >
-            <header className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 id={headingId} className="text-xl font-semibold">
-                    {title}
-                </h3>
-                <p className="text-sm text-stone-600">
-                    <time dateTime={report.reportDate}>{formatDate(report.reportDate)}</time>
-                </p>
+            <header className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h2 id={headingId} className="text-xl font-semibold">
+                        {title}
+                    </h2>
+                    <p className="text-sm text-stone-600">
+                        <time dateTime={report.reportDate}>{formatDate(report.reportDate)}</time>
+                    </p>
+                </div>
+                <ConditionReportActions report={report} />
             </header>
 
             <p className="mt-1 text-sm text-stone-600">
