@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { get } from "@vercel/blob";
-import { getCurrentUserId } from "@/lib/current-user";
+import { getApiUserId } from "@/lib/current-user";
 import { getPhotoLocation } from "@/lib/condition-reports";
 import type { ApiError } from "@/lib/types";
 
@@ -23,8 +23,9 @@ interface RouteContext {
 
 export async function GET(_request: NextRequest, { params }: RouteContext) {
     try {
-        //Who is asking?
-        const userId = await getCurrentUserId();
+        // Who is asking? getApiUserId() returns null when signed out (getCurrentUserId() would
+        // redirect by throwing, which the catch below would turn into a 500).
+        const userId = await getApiUserId();
         if (!userId) return error("Please sign in to view photos.", 401);
 
         //Is this photo in one of THIS user's reports? (404, not 403: never reveal it exists.)

@@ -12,14 +12,14 @@ export const initialRegisterFormState: RegisterFormState = { errors: {} };
 
 /** Only allows a return trip to a private page on this site, e.g. "/properties/abc/condition". */
 export function safeCallbackPath(callbackUrl: string | null | undefined, origin: string): string {
-    if (!callbackUrl) return "/properties";
+    if (!callbackUrl) return "/dashboard";
     try {
         const url = new URL(callbackUrl, origin);
-        const isPrivate = ["/properties", "/expenses", "/packages", "/profile"].some(
+        const isPrivate = ["/dashboard", "/properties", "/expenses", "/packages", "/profile"].some(
             (section) => url.pathname === section || url.pathname.startsWith(`${section}/`)
         );
-        return url.origin === origin && isPrivate ? `${url.pathname}${url.search}` : "/properties";
+        return url.origin === origin && isPrivate ? `${url.pathname}${url.search}` : "/dashboard";
     } catch {
-        return "/properties";
+        return "/dashboard";
     }
 }
