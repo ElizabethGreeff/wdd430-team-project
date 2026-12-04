@@ -44,7 +44,14 @@ export default function PropertyActions({
 
     return (
         <div className="mt-6 border-t border-stone-200 pt-4">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+                <Link
+                    href={`/properties/${propertyId}/condition`}
+                    className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
+                >
+                    Condition reports
+                </Link>
+
                 <Link
                     href={`/properties/${propertyId}/edit`}
                     className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-100"
