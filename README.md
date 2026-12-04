@@ -21,6 +21,7 @@ RentLog is a mobile-friendly web app that helps renters protect their deposit. R
 - **Dashboard:** totals, your properties and your most recent condition reports at a glance.
 - **Properties:** add, view, edit and delete the places you rent (lease dates, rent, landlord).
 - **Condition reports:** a room checklist with a condition rating, notes and photos per room. Reports can be edited (type, date, each room's condition and notes) and deleted along with their photos.
+- **Evidence packages:** pick a property, choose which reports to include (and whether to include photos), and get one dated document with the lease details, a move-in versus move-out comparison that flags rooms in worse condition, every room's condition and notes, the photos, and a signature section. Print it or save it as a PDF straight from the browser.
 - **Photos:** resized in the browser before upload (a 4 MB phone photo becomes roughly 400 KB), stored in a private Vercel Blob store and only served to the signed-in owner.
 - **Accessible, responsive design:** works from phone to desktop, and text meets WCAG AAA colour contrast.
 
@@ -48,6 +49,7 @@ RentLog/
   app/                 Pages and API route handlers (App Router)
     api/               REST endpoints (see API routes below)
     dashboard/         Signed-in overview
+    packages/          Evidence package builder and print view
     properties/        Property list, forms and condition reports
     login/ register/   Auth pages
   components/          Reusable UI components
@@ -137,7 +139,7 @@ New condition reports with photos are created through a Server Action (`lib/cond
 ## Known issues and opportunities
 
 - **Expenses:** the expense ledger (PR #35) is in review and not yet on `main`.
-- **Evidence package:** exporting selected reports as a print-ready document for the landlord is in progress.
+- **Evidence packages** don't include expenses yet; that section can be added once the expense ledger is merged.
 - **Profile page:** the form validates but doesn't save yet; it needs a `PATCH /api/account` route.
 - **Photos on a report** can't be added or removed after it is saved (only condition and notes can change).
 - **No password reset** or email verification yet.

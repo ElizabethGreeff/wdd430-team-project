@@ -17,7 +17,7 @@ function NavLinksFallback() {
 
 export default function Navbar() {
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-stone-200">
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-stone-200 print:hidden">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/"

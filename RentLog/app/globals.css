@@ -28,4 +28,14 @@
   h4 {
     @apply font-heading text-stone-900;
   }
-}
+}
+/* Evidence packages print on plain white paper with sensible margins. */
+@page {
+  margin: 15mm;
+}
+
+@media print {
+  body {
+    background: white;
+  }
+}
