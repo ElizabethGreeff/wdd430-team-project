@@ -32,12 +32,22 @@ async function ConditionLogs({ params }: { params: Params }) {
                         {property.name} · {property.address}
                     </p>
                 </div>
-                <Link
-                    href={`/properties/${id}/condition/new`}
-                    className="rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-                >
-                    Add condition report
-                </Link>
+                <div className="flex flex-wrap gap-3">
+                    {reports.length > 0 && (
+                        <Link
+                            href={`/packages/${id}`}
+                            className="rounded-lg border border-stone-300 bg-white px-4 py-2 font-semibold text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                        >
+                            Build evidence package
+                        </Link>
+                    )}
+                    <Link
+                        href={`/properties/${id}/condition/new`}
+                        className="rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                    >
+                        Add condition report
+                    </Link>
+                </div>
             </div>
 
             {reports.length === 0 ? (

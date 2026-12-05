@@ -1,7 +1,7 @@
 import type { NextAuthConfig } from "next-auth";
 
 // Pages that belong to one renter. Signed-out visitors are sent to /login.
-const PRIVATE_SECTIONS = ["/properties", "/expenses", "/packages", "/profile"];
+const PRIVATE_SECTIONS = ["/dashboard", "/properties", "/expenses", "/packages", "/profile"];
 
 export function isPrivatePath(pathname: string): boolean {
     return PRIVATE_SECTIONS.some((section) => pathname === section || pathname.startsWith(`${section}/`));
@@ -22,7 +22,7 @@ export const authConfig = {
 
             // Someone already signed in doesn't need the login or register pages.
             if (isLoggedIn && (nextUrl.pathname === "/login" || nextUrl.pathname === "/register")) {
-                return Response.redirect(new URL("/properties", nextUrl));
+                return Response.redirect(new URL("/dashboard", nextUrl));
             }
 
             return true;

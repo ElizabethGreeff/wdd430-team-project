@@ -2,34 +2,30 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getApiUserId } from "@/lib/current-user";
+import { toExpenseDTO } from "@/lib/expenses";
 import Property from "@/models/Property";
 import Expense from "@/models/Expense";
 import type { ApiError, ExpenseDTO } from "@/lib/types";
 
-export function toExpenseDTO(doc: {
-  _id: mongoose.Types.ObjectId;
-  propertyId: mongoose.Types.ObjectId;
-  date: Date;
-  description: string;
-  category: string;
-  amountCents: number;
-  currency: string;
-  receiptUrls: string[];
-  reimbursementStatus: string;
-}): ExpenseDTO {
-  return {
-    id: doc._id.toString(),
-    propertyId: doc.propertyId.toString(),
-    date: doc.date.toISOString(),
-    description: doc.description,
-    category: doc.category as ExpenseDTO["category"],
-    amountCents: doc.amountCents,
-    currency: doc.currency,
-    receiptUrls: doc.receiptUrls ?? [],
-    reimbursementStatus:
-      doc.reimbursementStatus as ExpenseDTO["reimbursementStatus"],
-  };
-}
+const VALID_CATEGORIES: ExpenseDTO["category"][] = [
+  "plumbing",
+  "electrical",
+  "HVAC",
+  "appliances",
+  "landscaping",
+  "roofing",
+  "flooring",
+  "painting",
+  "general",
+];
+
+const VALID_STATUSES: ExpenseDTO["reimbursementStatus"][] = [
+  "un-submitted",
+  "submitted",
+  "rejected",
+  "approved",
+  "reimbursed",
+];
 
 export async function GET(
   _request: Request,
@@ -154,6 +150,26 @@ export async function POST(
       );
     }
 
+    const resolvedCategory = (
+      category ? String(category) : "general"
+    ) as ExpenseDTO["category"];
+    if (!VALID_CATEGORIES.includes(resolvedCategory)) {
+      return NextResponse.json(
+        { message: `Category must be one of: ${VALID_CATEGORIES.join(", ")}.` },
+        { status: 400 },
+      );
+    }
+
+    const resolvedStatus = (
+      reimbursementStatus ? String(reimbursementStatus) : "un-submitted"
+    ) as ExpenseDTO["reimbursementStatus"];
+    if (!VALID_STATUSES.includes(resolvedStatus)) {
+      return NextResponse.json(
+        { message: `Status must be one of: ${VALID_STATUSES.join(", ")}.` },
+        { status: 400 },
+      );
+    }
+
     await connectToDatabase();
 
     const property = await Property.findOne({ _id: id, userId }).lean();
@@ -173,19 +189,16 @@ export async function POST(
         { status: 400 },
       );
     }
+
     const created = await Expense.create({
       propertyId: id,
       userId,
       description: description.trim(),
       amountCents,
       currency: resolvedCurrency,
-      category: (category
-        ? String(category)
-        : "general") as ExpenseDTO["category"],
+      category: resolvedCategory,
       date: date ? new Date(String(date)) : new Date(),
-      reimbursementStatus: (reimbursementStatus
-        ? String(reimbursementStatus)
-        : "un-submitted") as ExpenseDTO["reimbursementStatus"],
+      reimbursementStatus: resolvedStatus,
     });
 
     return NextResponse.json(toExpenseDTO(created), { status: 201 });

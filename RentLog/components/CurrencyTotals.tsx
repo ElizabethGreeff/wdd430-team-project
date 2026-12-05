@@ -40,21 +40,21 @@ export default function CurrencyTotals({ expenses }: CurrencyTotalsProps) {
 
           <dl className="mt-4 space-y-1 border-t border-stone-100 pt-3 text-xs">
             <div className="flex justify-between">
-              <dt className="text-stone-600">Pending reimbursement</dt>
-              <dd className="font-medium text-amber-700">
+              <dt className="text-stone-800">Pending reimbursement</dt>
+              <dd className="font-medium text-amber-800">
                 {formatCents(summary.pendingCents, summary.currency)}
               </dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-stone-600">Reimbursed</dt>
-              <dd className="font-medium text-emerald-700">
+              <dt className="text-stone-800">Reimbursed</dt>
+              <dd className="font-medium text-emerald-800">
                 {formatCents(summary.reimbursedCents, summary.currency)}
               </dd>
             </div>
             {summary.rejectedCents > 0 && (
               <div className="flex justify-between">
-                <dt className="text-stone-600">Rejected</dt>
-                <dd className="font-medium text-red-700">
+                <dt className="text-stone-800">Rejected</dt>
+                <dd className="font-medium text-red-800">
                   {formatCents(summary.rejectedCents, summary.currency)}
                 </dd>
               </div>

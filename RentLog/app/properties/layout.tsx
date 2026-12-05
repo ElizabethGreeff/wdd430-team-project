@@ -5,11 +5,11 @@ import UserMenu from "@/components/UserMenu";
 export default function PropertiesLayout({ children }: { children: React.ReactNode }) {
     return (
         <>
-            <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
+            <aside aria-label="Account" className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
                 <Suspense fallback={null}>
                     <UserMenu />
                 </Suspense>
-            </div>
+            </aside>
             {children}
         </>
     );

@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getApiUserId } from "@/lib/current-user";
 import Expense from "@/models/Expense";
-import { toExpenseDTO } from "../route";
+import { toExpenseDTO } from "@/lib/expenses";
 import type { ApiError, ExpenseDTO } from "@/lib/types";
 
 type RouteContext = {
