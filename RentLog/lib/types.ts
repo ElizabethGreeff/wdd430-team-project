@@ -74,5 +74,6 @@ export interface CurrencyTotalSummary {
   totalCents: number;
   reimbursedCents: number;
   pendingCents: number;
+  rejectedCents: number;
   count: number;
 }

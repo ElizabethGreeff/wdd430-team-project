@@ -2,15 +2,21 @@ import type { CurrencyTotalSummary, ExpenseDTO } from "./types";
 
 /**
  * Safely converts a decimal string or number (e.g., "45.50") into positive integer cents (4550).
- * Returns null if invalid or non-positive.
+ * Uses Number() instead of parseFloat() so trailing text like "12abc" is rejected.
  */
 export function parseAmountToCents(input: string | number): number | null {
-  const numeric =
-    typeof input === "string" ? Number.parseFloat(input.trim()) : input;
-  if (!Number.isFinite(numeric) || numeric <= 0) {
+  if (typeof input === "string") {
+    const trimmed = input.trim();
+    if (!trimmed) return null;
+    const numeric = Number(trimmed);
+    if (!Number.isFinite(numeric) || numeric <= 0) return null;
+    return Math.round(numeric * 100);
+  }
+
+  if (!Number.isFinite(input) || input <= 0) {
     return null;
   }
-  return Math.round(numeric * 100);
+  return Math.round(input * 100);
 }
 
 /**
@@ -28,8 +34,8 @@ export function formatCents(cents: number, currency: string = "USD"): string {
 }
 
 /**
- * Aggregates expense totals dynamically grouped by currency (Spec FR-009),
- * breaking down overall total, pending reimbursement, and already reimbursed amounts.
+ * Aggregates expense totals dynamically grouped by currency (Spec FR-009).
+ * Rejected expenses are tracked separately so they do not inflate pending reimbursement totals.
  */
 export function calculateCurrencyTotals(
   expenses: Pick<
@@ -46,6 +52,7 @@ export function calculateCurrencyTotals(
       totalCents: 0,
       reimbursedCents: 0,
       pendingCents: 0,
+      rejectedCents: 0,
       count: 0,
     };
 
@@ -54,6 +61,8 @@ export function calculateCurrencyTotals(
 
     if (item.reimbursementStatus === "reimbursed") {
       existing.reimbursedCents += item.amountCents;
+    } else if (item.reimbursementStatus === "rejected") {
+      existing.rejectedCents += item.amountCents;
     } else {
       existing.pendingCents += item.amountCents;
     }

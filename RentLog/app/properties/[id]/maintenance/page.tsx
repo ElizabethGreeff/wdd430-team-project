@@ -6,12 +6,26 @@ import Link from "next/link";
 import CurrencyTotals from "@/components/CurrencyTotals";
 import ExpenseModal from "@/components/ExpenseModal";
 import { formatCents } from "@/lib/expense-calculations";
-import type { ExpenseDTO } from "@/lib/types";
+import type { ExpenseDTO, ReimbursementStatus } from "@/lib/types";
+
+function getStatusBadgeClass(status: ReimbursementStatus): string {
+  switch (status) {
+    case "reimbursed":
+    case "approved":
+      return "bg-emerald-100 text-emerald-800 border-emerald-200";
+    case "rejected":
+      return "bg-red-100 text-red-800 border-red-200";
+    default:
+      return "bg-amber-100 text-amber-800 border-amber-200";
+  }
+}
 
 function MaintenanceLedgerContent() {
   const params = useParams<{ id: string }>();
   const propertyId = params.id;
 
+  const [propertyName, setPropertyName] = useState<string>("");
+  const [propertyCurrency, setPropertyCurrency] = useState<string>("USD");
   const [expenses, setExpenses] = useState<ExpenseDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +46,9 @@ function MaintenanceLedgerContent() {
         if (!res.ok) {
           setError(data.message || "Failed to load expenses.");
         } else {
-          setExpenses(data);
+          setPropertyName(data.propertyName || "");
+          setPropertyCurrency(data.propertyCurrency || "USD");
+          setExpenses(data.expenses || []);
         }
       } catch {
         if (active) setError("Network error while loading expenses.");
@@ -51,6 +67,53 @@ function MaintenanceLedgerContent() {
     setExpenses((prev) => [newExpense, ...prev]);
   }
 
+  async function handleStatusChange(
+    expenseId: string,
+    nextStatus: ReimbursementStatus,
+  ) {
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/properties/${propertyId}/maintenance/${expenseId}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reimbursementStatus: nextStatus }),
+        },
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message || "Failed to update status.");
+        return;
+      }
+      setExpenses((prev) =>
+        prev.map((item) => (item.id === expenseId ? data : item)),
+      );
+    } catch {
+      setError("Network error while updating status.");
+    }
+  }
+
+  async function handleDelete(expenseId: string) {
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/properties/${propertyId}/maintenance/${expenseId}`,
+        {
+          method: "DELETE",
+        },
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message || "Failed to delete expense.");
+        return;
+      }
+      setExpenses((prev) => prev.filter((item) => item.id !== expenseId));
+    } catch {
+      setError("Network error while deleting expense.");
+    }
+  }
+
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -62,7 +125,9 @@ function MaintenanceLedgerContent() {
             &larr; Back to Properties
           </Link>
           <h1 className="mt-2 text-3xl font-semibold text-stone-900">
-            Maintenance Expenses
+            {propertyName
+              ? `${propertyName} — Maintenance Expenses`
+              : "Maintenance Expenses"}
           </h1>
           <p className="mt-1 text-sm text-stone-600">
             Track out-of-pocket repairs and reimbursement totals grouped by
@@ -116,35 +181,73 @@ function MaintenanceLedgerContent() {
                     <th className="px-4 py-3">Category</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Amount</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
-                  {expenses.map((expense) => (
-                    <tr key={expense.id} className="hover:bg-stone-50/60">
-                      <td className="whitespace-nowrap px-4 py-3 text-stone-600">
-                        {new Date(expense.date).toLocaleDateString("en-US", {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                          timeZone: "UTC",
-                        })}
-                      </td>
-                      <td className="px-4 py-3 font-medium text-stone-900">
-                        {expense.description}
-                      </td>
-                      <td className="px-4 py-3 capitalize text-stone-600">
-                        {expense.category}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="inline-flex rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium capitalize text-stone-700">
-                          {expense.reimbursementStatus}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-stone-900">
-                        {formatCents(expense.amountCents, expense.currency)}
-                      </td>
-                    </tr>
-                  ))}
+                  {expenses.map((expense) => {
+                    const isLocked =
+                      expense.reimbursementStatus === "approved" ||
+                      expense.reimbursementStatus === "reimbursed";
+
+                    return (
+                      <tr key={expense.id} className="hover:bg-stone-50/60">
+                        <td className="whitespace-nowrap px-4 py-3 text-stone-600">
+                          {new Date(expense.date).toLocaleDateString("en-US", {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                            timeZone: "UTC",
+                          })}
+                        </td>
+                        <td className="px-4 py-3 font-medium text-stone-900">
+                          {expense.description}
+                        </td>
+                        <td className="px-4 py-3 capitalize text-stone-600">
+                          {expense.category}
+                        </td>
+                        <td className="px-4 py-3">
+                          <select
+                            aria-label={`Status for ${expense.description}`}
+                            value={expense.reimbursementStatus}
+                            onChange={(e) =>
+                              handleStatusChange(
+                                expense.id,
+                                e.target.value as ReimbursementStatus,
+                              )
+                            }
+                            className={`rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize focus:outline-none ${getStatusBadgeClass(
+                              expense.reimbursementStatus,
+                            )}`}
+                          >
+                            <option value="un-submitted">Un-submitted</option>
+                            <option value="submitted">Submitted</option>
+                            <option value="approved">Approved</option>
+                            <option value="reimbursed">Reimbursed</option>
+                            <option value="rejected">Rejected</option>
+                          </select>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-stone-900">
+                          {formatCents(expense.amountCents, expense.currency)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            disabled={isLocked}
+                            onClick={() => handleDelete(expense.id)}
+                            title={
+                              isLocked
+                                ? "Approved or reimbursed expenses cannot be deleted"
+                                : `Delete ${expense.description}`
+                            }
+                            className="rounded-md px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-stone-400 disabled:hover:bg-transparent"
+                          >
+                            {isLocked ? "Locked" : "Delete"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -156,6 +259,7 @@ function MaintenanceLedgerContent() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         propertyId={propertyId}
+        defaultCurrency={propertyCurrency}
         onExpenseSaved={handleExpenseSaved}
       />
     </>

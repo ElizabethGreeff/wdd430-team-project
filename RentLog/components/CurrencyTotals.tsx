@@ -51,6 +51,14 @@ export default function CurrencyTotals({ expenses }: CurrencyTotalsProps) {
                 {formatCents(summary.reimbursedCents, summary.currency)}
               </dd>
             </div>
+            {summary.rejectedCents > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-stone-600">Rejected</dt>
+                <dd className="font-medium text-red-700">
+                  {formatCents(summary.rejectedCents, summary.currency)}
+                </dd>
+              </div>
+            )}
           </dl>
         </div>
       ))}
