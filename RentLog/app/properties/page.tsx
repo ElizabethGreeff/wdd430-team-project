@@ -11,6 +11,7 @@ export const metadata: Metadata = {
     title: "My Properties",
     description: "View and manage your rental properties in RentLog.",
 };
+import PropertyListSkeleton from "@/components/PropertyListSkeleton";
 
 async function PropertyList() {
     await connection();
@@ -56,7 +57,7 @@ export default function PropertiesPage() {
                 </Link>
             </div>
 
-            <Suspense fallback={<p className="mt-8 text-stone-600">Loading properties…</p>}>
+            <Suspense fallback={<PropertyListSkeleton />}>
                 <PropertyList />
             </Suspense>
         </main>
