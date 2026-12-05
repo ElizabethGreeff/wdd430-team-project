@@ -1,5 +1,4 @@
-
-import type { Types } from "mongoose";
+import mongoose, { type Types } from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
 import Property, { type PropertyDoc } from "@/models/Property";
 import ConditionReport from "@/models/ConditionReport";
@@ -9,118 +8,159 @@ import type { PropertyInput } from "@/lib/property-validation";
 // What a plain document looks like when it comes back from MongoDB.
 type LeanProperty = PropertyDoc & { _id: Types.ObjectId };
 
+export class UnauthorizedError extends Error {
+  constructor(message = "Authentication required to access property records.") {
+    super(message);
+    this.name = "UnauthorizedError";
+  }
+}
+
+function assertValidUserId(userId: string): string {
+  if (typeof userId !== "string" || userId.trim().length === 0) {
+    throw new UnauthorizedError();
+  }
+  return userId.trim();
+}
+
+function isValidObjectId(id: string): boolean {
+  return typeof id === "string" && mongoose.Types.ObjectId.isValid(id);
+}
+
 function toPropertyDTO(property: LeanProperty): PropertyDTO {
-    return {
-        id: property._id.toString(),
-        name: property.name,
-        address: property.address,
-        city: property.city,
-        region: property.region ?? null,
-        postalCode: property.postalCode ?? null,
-        landlordName: property.landlordName ?? null,
-        monthlyRentCents: property.monthlyRentCents ?? null,
-        currency: property.currency,
-        leaseStart: property.leaseStart.toISOString(),
-        leaseEnd: property.leaseEnd ? property.leaseEnd.toISOString() : null,
-    };
+  return {
+    id: property._id.toString(),
+    name: property.name,
+    address: property.address,
+    city: property.city,
+    region: property.region ?? null,
+    postalCode: property.postalCode ?? null,
+    landlordName: property.landlordName ?? null,
+    monthlyRentCents: property.monthlyRentCents ?? null,
+    currency: property.currency,
+    leaseStart: property.leaseStart.toISOString(),
+    leaseEnd: property.leaseEnd ? property.leaseEnd.toISOString() : null,
+  };
 }
 
 // Stops a "city" like ".*" from being treated as a pattern.
 function escapeRegex(text: string): string {
-    return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 export async function getProperties(
-    userId: string,
-    city?: string | null
+  userId: string,
+  city?: string | null,
 ): Promise<PropertyDTO[]> {
-    await connectToDatabase();
+  const ownerId = assertValidUserId(userId);
+  await connectToDatabase();
 
-    const filter: { userId: string; city?: { $regex: string; $options: string } } = {
-        userId,
-    };
+  const filter: {
+    userId: string;
+    city?: { $regex: string; $options: string };
+  } = {
+    userId: ownerId,
+  };
 
-    if (city) {
-        filter.city = { $regex: `^${escapeRegex(city)}$`, $options: "i" };
-    }
+  if (city) {
+    filter.city = { $regex: `^${escapeRegex(city)}$`, $options: "i" };
+  }
 
-    const properties = await Property.find(filter)
-        .sort({ createdAt: -1 })
-        .lean<LeanProperty[]>();
+  const properties = await Property.find(filter)
+    .sort({ createdAt: -1 })
+    .lean<LeanProperty[]>();
 
-    return properties.map(toPropertyDTO);
+  return properties.map(toPropertyDTO);
 }
 
 export async function getPropertyById(
-    userId: string,
-    id: string
+  userId: string,
+  id: string,
 ): Promise<PropertyDTO | null> {
-    await connectToDatabase();
+  const ownerId = assertValidUserId(userId);
+  if (!isValidObjectId(id)) {
+    return null;
+  }
 
-    const property = await Property.findOne({ _id: id, userId }).lean<LeanProperty | null>();
+  await connectToDatabase();
 
-    return property ? toPropertyDTO(property) : null;
+  const property = await Property.findOne({
+    _id: id,
+    userId: ownerId,
+  }).lean<LeanProperty | null>();
+
+  return property ? toPropertyDTO(property) : null;
 }
 
 export async function createProperty(
-    userId: string,
-    input: PropertyInput
+  userId: string,
+  input: PropertyInput,
 ): Promise<PropertyDTO> {
-    await connectToDatabase();
+  const ownerId = assertValidUserId(userId);
+  await connectToDatabase();
 
-    const property = await Property.create({
-        ...input,
-        userId,
-    });
+  const property = await Property.create({
+    ...input,
+    userId: ownerId,
+  });
 
-    return toPropertyDTO(property.toObject() as LeanProperty);
+  return toPropertyDTO(property.toObject() as LeanProperty);
 }
 
 export async function updateProperty(
-    userId: string,
-    id: string,
-    input: PropertyInput
+  userId: string,
+  id: string,
+  input: PropertyInput,
 ): Promise<PropertyDTO | null> {
-    await connectToDatabase();
+  const ownerId = assertValidUserId(userId);
+  if (!isValidObjectId(id)) {
+    return null;
+  }
 
-    const property = await Property.findOne({ _id: id, userId });
+  await connectToDatabase();
 
-    if (!property) {
-        return null;
-    }
+  const property = await Property.findOne({ _id: id, userId: ownerId });
 
-    Object.assign(property, input);
-    await property.save();
+  if (!property) {
+    return null;
+  }
 
-    return toPropertyDTO(property.toObject() as LeanProperty);
+  Object.assign(property, input);
+  property.userId = ownerId;
+  await property.save();
+
+  return toPropertyDTO(property.toObject() as LeanProperty);
 }
 
 export type DeletePropertyResult =
-    | { deleted: true }
-    | { deleted: false; reason: "not-found" | "has-reports" };
+  { deleted: true } | { deleted: false; reason: "not-found" | "has-reports" };
 
 export async function deleteProperty(
-    userId: string,
-    id: string
+  userId: string,
+  id: string,
 ): Promise<DeletePropertyResult> {
-    await connectToDatabase();
+  const ownerId = assertValidUserId(userId);
+  if (!isValidObjectId(id)) {
+    return { deleted: false, reason: "not-found" };
+  }
 
-    const property = await Property.findOne({ _id: id, userId });
+  await connectToDatabase();
 
-    if (!property) {
-        return { deleted: false, reason: "not-found" };
-    }
+  const property = await Property.findOne({ _id: id, userId: ownerId });
 
-    const hasReports = await ConditionReport.exists({
-        userId,
-        propertyId: property._id,
-    });
+  if (!property) {
+    return { deleted: false, reason: "not-found" };
+  }
 
-    if (hasReports) {
-        return { deleted: false, reason: "has-reports" };
-    }
+  const hasReports = await ConditionReport.exists({
+    userId: ownerId,
+    propertyId: property._id,
+  });
 
-    await Property.deleteOne({ _id: property._id, userId });
+  if (hasReports) {
+    return { deleted: false, reason: "has-reports" };
+  }
 
-    return { deleted: true };
+  await Property.deleteOne({ _id: property._id, userId: ownerId });
+
+  return { deleted: true };
 }
