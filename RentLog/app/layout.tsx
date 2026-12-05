@@ -17,8 +17,20 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "RentLog",
-  description: "Document your rental's condition and track maintenance expenses.",
+
+  title: {
+    default: "RentLog | Rental Property Management",
+    template: "%s | RentLog",
+  },
+  description:
+    "Document rental property conditions, manage inspections, and track maintenance expenses with RentLog.",
+  openGraph: {
+    title: "RentLog | Rental Property Management",
+    description:
+      "Keep track of rental property conditions, inspections, and maintenance expenses.",
+    siteName: "RentLog",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
