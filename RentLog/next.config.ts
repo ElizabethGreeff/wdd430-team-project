@@ -10,10 +10,7 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "4.5mb",
     },
   },
-  images: {
-    // Condition report photos are stored in Vercel Blob.
-    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
-  },
+  // Photos are in a private Blob store and served by /api/condition-photos, so no remote image hosts are needed.
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
