@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCurrentUserId } from "@/lib/current-user";
+import { getApiUserId } from "@/lib/current-user";
 import {
   deleteProperty,
   getPropertyById,
@@ -18,16 +18,25 @@ export async function GET(
   context: RouteContext,
 ): Promise<NextResponse<PropertyDTO | ApiError>> {
   try {
-    const userId = await getCurrentUserId();
+    const userId = await getApiUserId();
+    if (!userId) {
+      return NextResponse.json(
+        { message: "Sign in to continue." },
+        { status: 401 },
+      );
+    }
+
     const { id } = await context.params;
 
-    if (!/^[a-f0-9] {24}$/i.test(id)) {
+    if (!/^[a-f0-9]{24}$/i.test(id)) {
       return NextResponse.json(
         { message: "Invalid property ID" },
         { status: 400 },
       );
     }
+
     const property = await getPropertyById(userId, id);
+
     if (!property) {
       return NextResponse.json(
         { message: "Property not found" },
@@ -48,42 +57,19 @@ export async function GET(
   }
 }
 
-//     const { id } = await context.params;
-
-//     if (!/^[a-f0-9]{24}$/i.test(id)) {
-//         return NextResponse.json(
-//             { message: "Invalid property ID" },
-//             { status: 400 }
-//         );
-//     }
-
-//     try {
-//         const userId = await getCurrentUserId();
-//         const property = await getPropertyById(userId, id);
-
-//         if (!property) {
-//             return NextResponse.json(
-//                 { message: "Property not found" },
-//                 { status: 404 }
-//             );
-//         }
-
-//         return NextResponse.json(property, { status: 200 });
-//     } catch (error) {
-//         console.error("GET /api/properties/[id] failed:", error);
-//         return NextResponse.json(
-//             { message: "Could not load property" },
-//             { status: 500 }
-//         );
-//     }
-// }
-
 export async function PUT(
   request: Request,
   context: RouteContext,
 ): Promise<NextResponse<PropertyDTO | ApiError>> {
   try {
-    const userId = await getCurrentUserId();
+    const userId = await getApiUserId();
+    if (!userId) {
+      return NextResponse.json(
+        { message: "Sign in to continue." },
+        { status: 401 },
+      );
+    }
+
     const { id } = await context.params;
 
     if (!/^[a-f0-9]{24}$/i.test(id)) {
@@ -113,7 +99,6 @@ export async function PUT(
       );
     }
 
-    //const userId = await getCurrentUserId();
     const property = await updateProperty(userId, id, validation.data);
 
     if (!property) {
@@ -141,7 +126,14 @@ export async function DELETE(
   context: RouteContext,
 ): Promise<NextResponse<{ message: string }>> {
   try {
-    const userId = await getCurrentUserId();
+    const userId = await getApiUserId();
+    if (!userId) {
+      return NextResponse.json(
+        { message: "Sign in to continue." },
+        { status: 401 },
+      );
+    }
+
     const { id } = await context.params;
 
     if (!/^[a-f0-9]{24}$/i.test(id)) {
@@ -151,8 +143,6 @@ export async function DELETE(
       );
     }
 
-    // try {
-    //     const userId = await getCurrentUserId();
     const result = await deleteProperty(userId, id);
 
     if (!result.deleted) {

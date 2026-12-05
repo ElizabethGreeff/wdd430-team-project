@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import PropertyCard from "@/components/PropertyCard";
 import { getCurrentUserId } from "@/lib/current-user";
 import { getProperties } from "@/lib/properties";
+import PropertyListSkeleton from "@/components/PropertyListSkeleton";
 
 async function PropertyList() {
     await connection();
@@ -50,7 +51,7 @@ export default function PropertiesPage() {
                 </Link>
             </div>
 
-            <Suspense fallback={<p className="mt-8 text-stone-600">Loading properties…</p>}>
+            <Suspense fallback={<PropertyListSkeleton />}>
                 <PropertyList />
             </Suspense>
         </main>

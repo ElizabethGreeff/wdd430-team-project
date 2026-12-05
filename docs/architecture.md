@@ -129,3 +129,8 @@ erDiagram
 - **Daily check-in:** a post in the Teams channel by **18:00 UTC** with *Done / Next / Blockers*.
 - **Blocked for more than a day?** Say so in the channel straight away.
 - **Before opening a PR:** `npm run lint` and `npm run build` must pass.
+
+## Page Landmarks & Layout Shell
+- `RentLog/app/layout.tsx` renders `<Navbar />`, `<div className="flex-grow">{children}</div>`, and `<Footer />`.
+- Each route `page.tsx` must wrap its content in a single top-level `<main className="mx-auto max-w-6xl px-4 py-12 sm:px-6">` landmark to prevent duplicate `<main>` accessibility errors and double padding.
+

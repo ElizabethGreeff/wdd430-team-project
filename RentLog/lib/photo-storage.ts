@@ -1,12 +1,14 @@
 import "server-only";
 import { del, put } from "@vercel/blob";
 
-// Photos are stored in Vercel Blob; MongoDB keeps only their URLs.
-// Vercel adds BLOB_READ_WRITE_TOKEN when a Blob store is connected to the project
-// (pull it into RentLog/.env.local with `vercel env pull`).
+// Photos live in a PRIVATE Vercel Blob store: nobody can open them by URL. MongoDB keeps only
+// each photo's pathname, and the browser gets them through /api/condition-photos/..., which
+// checks who is signed in first (see app/api/condition-photos).
+// Locally, pull the token into RentLog/.env.local with `vercel env pull`.
 
 export function isPhotoStorageConfigured(): boolean {
-    return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+    // On Vercel the store connects with OIDC (BLOB_STORE_ID); locally we use the read-write token.
+    return Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 }
 
 /** A safe file name for storage: lowercase letters, digits and dashes only. */
@@ -18,8 +20,8 @@ function safeName(name: string): string {
 }
 
 /**
- * Uploads one photo and returns its public URL. A random suffix is added to every
- * file name, so URLs can't be guessed from the property or room.
+ * Uploads one photo to the private store and returns its PATHNAME (not a URL).
+ * The pathname is what we save in MongoDB.
  */
 export async function uploadConditionPhoto(
     file: File,
@@ -28,18 +30,18 @@ export async function uploadConditionPhoto(
     const room = folder.room.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     const pathname = `condition-reports/${folder.userId}/${folder.propertyId}/${room}/${safeName(file.name)}`;
     const blob = await put(pathname, file, {
-        access: "public",
+        access: "private",
         addRandomSuffix: true,
         contentType: file.type,
     });
-    return blob.url;
+    return blob.pathname;
 }
 
 /** Best-effort cleanup when a report can't be saved after some photos were uploaded. */
-export async function deleteConditionPhotos(urls: string[]): Promise<void> {
-    if (urls.length === 0) return;
+export async function deleteConditionPhotos(pathnames: string[]): Promise<void> {
+    if (pathnames.length === 0) return;
     try {
-        await del(urls);
+        await del(pathnames);
     } catch (error) {
         console.error("Could not remove orphaned photos:", error);
     }
