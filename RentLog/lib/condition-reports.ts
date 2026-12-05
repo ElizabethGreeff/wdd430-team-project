@@ -108,3 +108,60 @@ export async function createConditionReport(
 
     return created._id.toString();
 }
+
+/** What can be changed on a saved report. Rooms and photos stay as recorded. */
+export interface ConditionReportUpdate {
+    type: ConditionReportDoc["type"];
+    reportDate: Date;
+    observations: { id: string; condition: ObservationDoc["condition"]; notes: string }[];
+}
+
+/**
+ * Updates one of the user's reports and returns it, or null when it isn't theirs (or doesn't exist).
+ * Rooms not listed in the update keep their current values.
+ */
+export async function updateConditionReport(
+    userId: string,
+    reportId: string,
+    update: ConditionReportUpdate
+): Promise<ConditionReportDTO | null> {
+    if (!isValidObjectId(reportId)) return null;
+
+    await connectToDatabase();
+
+    // userId in the filter is the ownership check.
+    const report = await ConditionReport.findOne({ _id: reportId, userId });
+    if (!report) return null;
+
+    report.type = update.type;
+    report.reportDate = update.reportDate;
+    for (const change of update.observations) {
+        const observation = report.observations.find(
+            (o) => (o as ObservationDoc & { _id: Types.ObjectId })._id.toString() === change.id
+        );
+        if (!observation) continue;
+        observation.condition = change.condition;
+        observation.notes = change.notes || undefined;
+    }
+
+    await report.save();
+    return toConditionReportDTO(report.toObject() as unknown as LeanReport);
+}
+
+/**
+ * Deletes one of the user's reports. Returns the stored photo locations so the caller can
+ * remove the files too, or null when the report isn't theirs (or doesn't exist).
+ */
+export async function deleteConditionReport(
+    userId: string,
+    reportId: string
+): Promise<string[] | null> {
+    if (!isValidObjectId(reportId)) return null;
+
+    await connectToDatabase();
+
+    const deleted = await ConditionReport.findOneAndDelete({ _id: reportId, userId }).lean<LeanReport | null>();
+    if (!deleted) return null;
+
+    return deleted.observations.flatMap((o) => o.photoUrls ?? []);
+}

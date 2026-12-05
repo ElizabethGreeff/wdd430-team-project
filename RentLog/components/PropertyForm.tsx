@@ -231,7 +231,7 @@ export default function PropertyForm({ initialData }: PropertyFormProps) {
                 </div>
             </div>
 
-            <p className="text-sm text-stone-500">* Required fields</p>
+            <p className="text-sm text-stone-600">* Required fields</p>
 
             <div className="flex gap-3">
                 <button
