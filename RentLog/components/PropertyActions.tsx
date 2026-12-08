@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -75,7 +76,7 @@ export default function PropertyActions({ propertyId }: PropertyActionsProps) {
         </button>
       </div>
 
-      {error && (
+      {error && !showConfirmation && (
         <p role="alert" className="mt-3 text-sm text-red-700">
           {error}
         </p>

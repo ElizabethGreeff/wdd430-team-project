@@ -21,10 +21,10 @@ export default function HomePage() {
             View Properties
           </Link>
           <Link
-            href="/expenses"
+            href="/dashboard"
             className="rounded-lg border border-stone-300 bg-white px-5 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-50 transition-colors"
           >
-            Track Expenses
+            Open Dashboard
           </Link>
         </div>
       </section>

@@ -6,6 +6,13 @@ import PropertyForm from "@/components/PropertyForm";
 import { getCurrentUserId } from "@/lib/current-user";
 import { getPropertyById } from "@/lib/properties";
 
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+    title: "Edit Property",
+    description: "Update your rental property details in RentLog.",
+};
+
 type EditPropertyPageProps = {
     params: Promise<{ id: string }>;
 };

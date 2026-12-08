@@ -17,6 +17,7 @@ import {
     formatBytes,
     type RoomKey,
 } from "@/lib/upload-rules";
+import { compressPhoto } from "@/lib/compress-photo";
 
 type FormAction = (state: ConditionReportFormState, formData: FormData) => Promise<ConditionReportFormState>;
 
@@ -62,6 +63,8 @@ export default function ConditionReportForm({ action, propertyId }: ConditionRep
     const [photoProblems, setPhotoProblems] = useState<Record<string, string[]>>({});
     const [photoBytes, setPhotoBytes] = useState<Record<string, number>>({});
     const [photoNames, setPhotoNames] = useState<Record<string, string[]>>({});
+    // Rooms whose photos are still being resized in the browser.
+    const [preparing, setPreparing] = useState<Record<string, boolean>>({});
 
     /**
      * Submit through the action ourselves instead of <form action>. With <form action>, React resets
@@ -81,12 +84,37 @@ export default function ConditionReportForm({ action, propertyId }: ConditionRep
         .reduce((sum, [, bytes]) => sum + bytes, 0);
     const overTotal = totalBytes > MAX_TOTAL_PHOTO_BYTES;
     const hasClientProblems = overTotal || ROOM_OPTIONS.some((o) => included[o.key] && photoProblems[o.key]?.length);
+    const isPreparing = Object.values(preparing).some(Boolean);
 
-    function onPhotosChange(key: RoomKey, event: ChangeEvent<HTMLInputElement>) {
-        const files = Array.from(event.target.files ?? []);
-        setPhotoProblems((prev) => ({ ...prev, [key]: checkRoomPhotos(files) }));
+    /**
+     * Phone photos are often 3–8 MB, over the per-photo limit. Instead of rejecting them, resize
+     * each one in the browser first (see lib/compress-photo.ts), put the smaller copies back into
+     * the file input so they are what gets submitted, then run the usual checks on those.
+     */
+    async function onPhotosChange(key: RoomKey, event: ChangeEvent<HTMLInputElement>) {
+        const input = event.currentTarget;
+        const chosen = Array.from(input.files ?? []);
+        setPreparing((prev) => ({ ...prev, [key]: chosen.length > 0 }));
+
+        const results = await Promise.all(chosen.map((file) => compressPhoto(file, MAX_PHOTO_BYTES)));
+        const files = results.map((result) => result.file);
+
+        const transfer = new DataTransfer();
+        files.forEach((file) => transfer.items.add(file));
+        input.files = transfer.files;
+
+        const unreadable = results
+            .filter((result) => result.unreadable)
+            .map(
+                (result) =>
+                    `"${result.file.name}" couldn't be opened in this browser. Choose a ${ALLOWED_PHOTO_LABEL} photo (on iPhone, Settings > Camera > Formats > Most Compatible).`
+            );
+        const problems = [...unreadable, ...checkRoomPhotos(files.filter((_, i) => !results[i].unreadable))];
+
+        setPhotoProblems((prev) => ({ ...prev, [key]: problems }));
         setPhotoBytes((prev) => ({ ...prev, [key]: files.reduce((sum, f) => sum + f.size, 0) }));
         setPhotoNames((prev) => ({ ...prev, [key]: files.map((f) => `${f.name} (${formatBytes(f.size)})`) }));
+        setPreparing((prev) => ({ ...prev, [key]: false }));
     }
 
     /** Clears one room's chosen photos (a file input can't be emptied any other simple way). */
@@ -151,8 +179,9 @@ export default function ConditionReportForm({ action, propertyId }: ConditionRep
             >
                 <legend className="px-1 text-lg font-semibold">Room checklist</legend>
                 <p id={fid("rooms-hint")} className="mt-1 text-sm text-stone-600">
-                    Tick each room you checked. Photos: {ALLOWED_PHOTO_LABEL}, up to {MAX_PHOTOS_PER_ROOM} per room,{" "}
-                    {formatBytes(MAX_PHOTO_BYTES)} each and {formatBytes(MAX_TOTAL_PHOTO_BYTES)} per report.
+                    Tick each room you checked. Photos: {ALLOWED_PHOTO_LABEL}, up to {MAX_PHOTOS_PER_ROOM} per room.
+                    Large phone photos are resized automatically to fit the {formatBytes(MAX_TOTAL_PHOTO_BYTES)} per
+                    report limit.
                 </p>
                 <p className="mt-2 text-sm font-medium text-stone-800" aria-live="polite">
                     {checkedCount} of {ROOM_OPTIONS.length} rooms ticked
@@ -242,12 +271,15 @@ export default function ConditionReportForm({ action, propertyId }: ConditionRep
                                             name={`${prefix}-photos`}
                                             type="file"
                                             multiple
-                                            accept={ALLOWED_PHOTO_TYPES.join(",")}
+                                            accept={[...ALLOWED_PHOTO_TYPES, "image/heic", "image/heif"].join(",")}
                                             onChange={(e) => onPhotosChange(option.key, e)}
                                             aria-invalid={photoMessages.length ? true : undefined}
                                             aria-describedby={describedBy(`${prefix}-photos-list`, `${prefix}-photos-error`)}
                                             className="block w-full text-sm text-stone-800 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-700 file:px-3 file:py-2 file:font-semibold file:text-white hover:file:bg-teal-800"
                                         />
+                                        <p className="mt-1 text-xs text-stone-600" aria-live="polite">
+                                            {preparing[option.key] ? "Preparing photos…" : ""}
+                                        </p>
                                         <ul id={fid(`${prefix}-photos-list`)} className="mt-1 text-xs text-stone-600">
                                             {(photoNames[option.key] ?? []).map((name) => (
                                                 <li key={name}>{name}</li>
@@ -310,7 +342,7 @@ export default function ConditionReportForm({ action, propertyId }: ConditionRep
             <div className="flex flex-wrap items-center gap-4">
                 <button
                     type="submit"
-                    disabled={isPending || hasClientProblems}
+                    disabled={isPending || hasClientProblems || isPreparing}
                     className="w-full rounded-lg bg-teal-700 px-5 py-2.5 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                 >
                     {isPending ? (totalBytes > 0 ? "Uploading photos…" : "Saving…") : "Save report"}

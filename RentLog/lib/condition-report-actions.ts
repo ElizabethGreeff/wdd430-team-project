@@ -140,7 +140,7 @@ export async function createConditionReportAction(
                 console.error("Photo upload failed:", error);
                 await deleteConditionPhotos(uploaded);
                 const key = ROOM_OPTIONS.find((o) => o.label === room.name)?.key ?? "other";
-                errors[`room-${key}-photos`] = [`"${photo.name}" couldn't be uploaded. Check your connection and try again.`];
+                errors[`room-${key}-photos`] = [`"${photo.name}" couldn't be stored. Please try again in a few minutes.`];
                 return fail("A photo failed to upload, so the report wasn't saved. Please try again.");
             }
         }

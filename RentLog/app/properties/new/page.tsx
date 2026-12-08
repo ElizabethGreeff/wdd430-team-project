@@ -1,6 +1,13 @@
 
 import Link from "next/link";
 import PropertyForm from "@/components/PropertyForm";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+    title: "Add Property",
+    description: "Add a rental property and record its details in RentLog.",
+};
+
 
 export default function NewPropertyPage() {
     return (
