@@ -2,7 +2,7 @@
 
 RentLog is a mobile-friendly web app that helps renters protect their deposit. Renters record dated, room-by-room condition reports with photos at move-in and move-out, keep their rental details in one place, and track out-of-pocket maintenance costs, so they have clear evidence ready when they ask a landlord for a deposit return or reimbursement.
 
-- **Live site:** https://rent-log-smoky.vercel.app
+- **Live site:** https://wdd430-team-project-wdd8.vercel.app
 - **Repository:** https://github.com/ElizabethGreeff/wdd430-team-project
 - **Course:** WDD 430 Web Full-Stack Development, BYU-Pathway (Team 12)
 
@@ -135,11 +135,16 @@ New condition reports with photos are created through a Server Action (`lib/cond
 - **User:** name, email (unique), bcrypt password hash.
 - **Property:** owner (`userId`), name, address, city, region, postal code, landlord, monthly rent (whole cents), currency, lease start and end.
 - **ConditionReport:** owner, property, type (`move-in` or `move-out`), date, and a list of room observations (room, condition, notes, photo locations). Observations are embedded because they are always read with their report.
+| GET | `/api/properties/:id/maintenance` | List expenses for a property |
+| POST | `/api/properties/:id/maintenance` | Create an expense |
+| PUT | `/api/properties/:id/maintenance/:expenseId` | Update an expense's description or reimbursement status |
+| DELETE | `/api/properties/:id/maintenance/:expenseId` | Delete an expense (blocked for approved or reimbursed expenses) |
 
 ## Known issues and opportunities
 
-- **Expenses:** the expense ledger (PR #35) is in review and not yet on `main`.
+- **Expense:** Stores property-related expenses, including the owner, property, date, description, category, amount in cents, currency, receipt URLs, and reimbursement status.
 - **Evidence packages** don't include expenses yet; that section can be added once the expense ledger is merged.
+- **Expense ledger:** record and view out-of-pocket rental and maintenance expenses associated with your properties.
 - **Profile page:** the form validates but doesn't save yet; it needs a `PATCH /api/account` route.
 - **Photos on a report** can't be added or removed after it is saved (only condition and notes can change).
 - **No password reset** or email verification yet.
